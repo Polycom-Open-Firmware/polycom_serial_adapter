@@ -1,0 +1,119 @@
+#   TC8 1.8 V USB-Serial Adapter
+#   ---------------------------------------------------------------------------
+#   USB-C  ->  CH340N USB-UART bridge  ->  BSS138 FET level shifters  ->  GH1.25
+#
+#   The CH340N runs straight off USB 5 V, so its UART I/O is 5 V logic. Two
+#   classic BSS138 bidirectional cells translate that down to the target's
+#   1.8 V domain. The target's own 1.8 V (GH pin 1) is the level-shifter low-
+#   side reference - we never source it, we only follow it. No driver is needed
+#   on Windows 10/11 (CH340 ships via Windows Update / is in-box on Win11).
+#
+#   GH1.25 4-pin pinout (as specified):
+#     1 = VCC 1.8 V (reference only)   2 = device TXD
+#     3 = GND                          4 = device RXD
+
+import Resistor from "generics/resistors.ato"
+import Capacitor from "generics/capacitors.ato"
+
+import CH340N_C2977777 from "CH340N_C2977777.ato"
+import BSS138_C52895 from "BSS138_C52895.ato"
+import USBLC6_minus_2SC6 from "USBLC6_minus_2SC6.ato"
+import TYPE_minus_C_minus_31_minus_M_minus_12 from "TYPE_minus_C_minus_31_minus_M_minus_12.ato"
+import SM04B_minus_GHS_minus_TB_lparen_LF_rparen_lparen_SN_rparen from "SM04B_minus_GHS_minus_TB_lparen_LF_rparen_lparen_SN_rparen.ato"
+
+
+#   One bidirectional BSS138 level-shifter cell (NXP AN10441).
+#     - gate tied to the LV reference (1.8 V)
+#     - source = LV signal, pulled up to LV ref
+#     - drain  = HV signal, pulled up to HV ref
+#   Works in either direction; fine for UART rates.
+module FetLevelCell:
+    fet = new BSS138_C52895
+    rpu_lv = new Resistor
+    rpu_hv = new Resistor
+
+    rpu_lv.value = 10kohm +/- 5%
+    rpu_hv.value = 10kohm +/- 5%
+    rpu_lv.package = "0402"
+    rpu_hv.package = "0402"
+
+    signal lv_ref   # low-voltage rail  (1.8 V)
+    signal hv_ref   # high-voltage rail (5 V)
+    signal lv       # low-voltage signal  (device side)
+    signal hv       # high-voltage signal (host side)
+
+    fet.G ~ lv_ref
+    fet.S ~ lv
+    fet.D ~ hv
+    lv ~ rpu_lv.p1; rpu_lv.p2 ~ lv_ref
+    hv ~ rpu_hv.p1; rpu_hv.p2 ~ hv_ref
+
+
+module SerialAdapter:
+    usb = new TYPE_minus_C_minus_31_minus_M_minus_12
+    bridge = new CH340N_C2977777
+    gh = new SM04B_minus_GHS_minus_TB_lparen_LF_rparen_lparen_SN_rparen
+
+    # --- power rails -------------------------------------------------------
+    signal vbus     # 5 V from USB
+    signal gnd
+    signal v1v8     # target 1.8 V reference (GH pin 1)
+
+    vbus ~ usb.VBUS
+    gnd  ~ usb.GND
+    gnd  ~ usb.EH          # connector shield to GND
+
+    # CC1/CC2 5.1 k pulldowns -> present as a UFP so the host sources 5 V
+    cc1 = new Resistor
+    cc2 = new Resistor
+    cc1.value = 5.1kohm +/- 5%; cc1.package = "0402"
+    cc2.value = 5.1kohm +/- 5%; cc2.package = "0402"
+    usb.CC1 ~ cc1.p1; cc1.p2 ~ gnd
+    usb.CC2 ~ cc2.p1; cc2.p2 ~ gnd
+
+    # --- CH340N ------------------------------------------------------------
+    bridge.VCC ~ vbus
+    bridge.GND ~ gnd
+
+    # USB 2.0 D+/D- - tie both orientations together (orientation-agnostic)
+    usb.DP1 ~ bridge.UD_plus;  usb.DP2 ~ bridge.UD_plus
+    usb.DN1 ~ bridge.UD_minus; usb.DN2 ~ bridge.UD_minus
+
+    # ESD protection (USBLC6-2SC6) - place physically next to the USB-C jack.
+    # I/O1 = pins 1&6 (D-), I/O2 = pins 3&4 (D+), VBUS = pin 5, GND = pin 2.
+    # Route the data lines through it: connector -> pin -> ESD -> pin -> CH340N.
+    esd = new USBLC6_minus_2SC6
+    esd._1 ~ bridge.UD_minus; esd._6 ~ bridge.UD_minus
+    esd._3 ~ bridge.UD_plus;  esd._4 ~ bridge.UD_plus
+    esd._5 ~ vbus
+    esd._2 ~ gnd
+
+    # Decoupling
+    c_bulk = new Capacitor
+    c_vcc  = new Capacitor
+    c_v3   = new Capacitor
+    c_bulk.value = 4.7uF +/- 20%; c_bulk.package = "0603"
+    c_vcc.value  = 100nF +/- 20%; c_vcc.package  = "0402"
+    c_v3.value   = 100nF +/- 20%; c_v3.package   = "0402"
+    vbus ~ c_bulk.p1; c_bulk.p2 ~ gnd
+    vbus ~ c_vcc.p1;  c_vcc.p2  ~ gnd
+    # VCC = 5 V => V3 is the internal-regulator output: bypass to GND (100 nF)
+    bridge.V3 ~ c_v3.p1; c_v3.p2 ~ gnd
+
+    # --- GH1.25 target connector ------------------------------------------
+    v1v8 ~ gh._1            # pin 1 = target VCC 1.8 V (reference)
+    gnd  ~ gh._3            # pin 3 = GND
+    gnd  ~ gh._5; gnd ~ gh._6   # mechanical shell tabs
+
+    # --- level shifters ----------------------------------------------------
+    # TX path: host TXD (5 V) -> device RXD (1.8 V, GH pin 4)
+    sh_tx = new FetLevelCell
+    sh_tx.hv_ref ~ vbus; sh_tx.lv_ref ~ v1v8
+    sh_tx.hv ~ bridge.TXD
+    sh_tx.lv ~ gh._4
+
+    # RX path: device TXD (1.8 V, GH pin 2) -> host RXD (5 V)
+    sh_rx = new FetLevelCell
+    sh_rx.hv_ref ~ vbus; sh_rx.lv_ref ~ v1v8
+    sh_rx.hv ~ bridge.RXD
+    sh_rx.lv ~ gh._2

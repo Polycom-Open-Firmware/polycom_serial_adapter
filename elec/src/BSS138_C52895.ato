@@ -1,0 +1,10 @@
+component BSS138_C52895:
+    # component BSS138_C52895
+    footprint = "SOT-23-3_L2.9-W1.6-P1.90-LS2.8-BR"
+    lcsc_id = "C52895"
+    mpn = "C52895"
+    # pins
+    signal S ~ pin 2
+    signal G ~ pin 1
+    signal D ~ pin 3
+

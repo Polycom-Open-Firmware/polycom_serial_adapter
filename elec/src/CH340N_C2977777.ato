@@ -1,0 +1,15 @@
+component CH340N_C2977777:
+    # component CH340N_C2977777
+    footprint = "SOP-8_L4.9-W3.9-P1.27-LS6.0-BL"
+    lcsc_id = "C2977777"
+    mpn = "C2977777"
+    # pins
+    signal V3 ~ pin 8
+    signal RXD ~ pin 7
+    signal TXD ~ pin 6
+    signal VCC ~ pin 5
+    signal RTS_hash ~ pin 4
+    signal GND ~ pin 3
+    signal UD_minus ~ pin 2
+    signal UD_plus ~ pin 1
+

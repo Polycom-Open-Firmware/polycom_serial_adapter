@@ -1,0 +1,23 @@
+component TYPE_minus_C_minus_31_minus_M_minus_12:
+    # component TYPE_minus_C_minus_31_minus_M_minus_12
+    footprint = "USB-C_SMD-TYPE-C-31-M-12_1"
+    lcsc_id = "C165948"
+    mpn = "C165948"
+    # pins
+    signal GND ~ pin A1B12
+    signal VBUS ~ pin A4B9
+    signal SBU2 ~ pin B8
+    signal CC1 ~ pin A5
+    signal DN2 ~ pin B7
+    signal DP1 ~ pin A6
+    signal DN1 ~ pin A7
+    signal DP2 ~ pin B6
+    signal SBU1 ~ pin A8
+    signal CC2 ~ pin B5
+    VBUS ~ pin B4A9
+    GND ~ pin B1A12
+    signal EH ~ pin 4
+    EH ~ pin 3
+    EH ~ pin 2
+    EH ~ pin 1
+

@@ -1,0 +1,36 @@
+# atopile build output & cache (regenerate with `ato build`)
+/build/
+/.ato/
+
+# KiCad backups, autosaves & caches
+**/*-backups/
+*-bak
+*.bak
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*-autosave-*
+_autosave-*
+fp-info-cache
+
+# fabrication outputs — gerbers & archives (do not commit)
+*.zip
+*.tar
+*.tar.*
+*.7z
+*.gbr
+*.gbl
+*.gtl
+*.gbs
+*.gts
+*.gbo
+*.gto
+*.gbp
+*.gtp
+*.gko
+*.drl
+gerbers/
+**/gerbers/
+
+# editor local history
+**/.history/
+.history/

@@ -1,0 +1,10 @@
+LCSC Part Number,Quantity,Designator,Value,Package,Description
+C165948,1,U1,,USB-C SMD,USB-C receptacle 16P (TYPE-C-31-M-12) USB2.0
+C2977777,1,U2,,SOP-8,CH340N USB-UART bridge
+C189895,1,U3,,GH1.25 4P SMD,JST SM04B-GHS-TB target connector
+C7519,1,U4,,SOT-23-6,USBLC6-2SC6 USB ESD protection
+C52895,2,"U5,U6",,SOT-23,BSS138 N-MOSFET level shifter
+C25905,2,"R1,R2",5.1k,0402,CC1/CC2 pulldown (1%)
+C25744,4,"R3,R4,R5,R6",10k,0402,Level-shifter pull-ups (1%)
+C19666,1,C1,4.7uF,0603,VBUS bulk (X5R 25V)
+C1525,2,"C2,C3",100nF,0402,CH340N VCC + V3 decoupling (X7R 50V)
